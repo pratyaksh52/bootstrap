@@ -34,6 +34,11 @@ command -v starship >/dev/null 2>&1 && eval "$(starship init "$_bootstrap_shell"
 command -v fzf >/dev/null 2>&1 && eval "$(fzf --"$_bootstrap_shell")"
 command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init --cmd cd "$_bootstrap_shell")"
 command -v uv >/dev/null 2>&1 && eval "$(uv generate-shell-completion "$_bootstrap_shell")"
-command -v mise >/dev/null 2>&1 && eval "$(mise activate "$_bootstrap_shell")"
+# Agent shells (Claude Code) are interactive only to be snapshotted; activation
+# would freeze the snapshot's directory's versions into PATH, and the prompt
+# hooks that update them never run there. They keep the shims instead.
+if [ -z "${CLAUDECODE:-}" ] && command -v mise >/dev/null 2>&1; then
+    eval "$(mise activate "$_bootstrap_shell")"
+fi
 
 unset _bootstrap_shell

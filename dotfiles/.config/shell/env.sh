@@ -52,7 +52,30 @@ unset _brew
 # mise shims give non-interactive shells (tools, editors, scripts) the
 # mise-managed tool versions. Interactive shells switch to full activation
 # in their interactive setup.
-shell_prepend_path "${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims"
+_mise_data="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}"
+
+# A GUI app that captured an activated shell's PATH hands its children mise's
+# install directories for whatever directory it was captured in, without the
+# __MISE_DIFF state that lets mise swap them. They sit ahead of the shims, so
+# every project gets those versions. Drop them unless mise is active here.
+if [ -z "${__MISE_DIFF:-}" ]; then
+    # Walk PATH by hand: zsh doesn't word-split unquoted expansions.
+    _rest="${PATH:-}:"
+    _path=""
+    while [ -n "$_rest" ]; do
+        _dir="${_rest%%:*}"
+        _rest="${_rest#*:}"
+        case "$_dir" in
+        "$_mise_data"/installs/*) ;;
+        *) _path="${_path:+$_path:}$_dir" ;;
+        esac
+    done
+    PATH="$_path"
+    unset _rest _path _dir
+fi
+
+shell_prepend_path "$_mise_data/shims"
+unset _mise_data
 
 if [ "$BOOTSTRAP_PLATFORM" = wsl ]; then
     export BROWSER="${BROWSER:-wslview}"
