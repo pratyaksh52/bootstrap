@@ -3,10 +3,12 @@ eza
 fish
 gh
 git
+git-delta
+git-lfs
+neovim
 stow
 fzf
 ripgrep
-eza
 zoxide
 bat
 wl-clipboard

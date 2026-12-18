@@ -5,7 +5,8 @@
 # edits), starts sh, bash, zsh and fish non-interactively from a minimal
 # GUI-like environment, and compares the PATH and exported variables each one
 # ends up with. Also checks that non-interactive fish gets mise shims and
-# Homebrew. Shells that aren't installed are skipped.
+# Homebrew, and that login zsh keeps the
+# Environment ahead of macOS's path_helper. Shells that aren't installed are skipped.
 #
 # Usage: tests/env-parity.sh
 
@@ -95,6 +96,19 @@ if [[ -f "$TMP/fish.env" ]]; then
         esac
         break
     done
+fi
+
+# Login zsh on macOS also runs path_helper from /etc/zprofile, which adds and
+# moves system directories. The Environment's entries must still come first,
+# in the same order as in non-login zsh.
+if [[ -x /usr/libexec/path_helper && -f "$TMP/zsh.env" ]]; then
+    run_shell zsh-login "$(command -v zsh)" -l -c env
+    zsh_path="$(sed -n 's/^PATH=//p' "$TMP/zsh.env")"
+    login_path="$(sed -n 's/^PATH=//p' "$TMP/zsh-login.env")"
+    # Keep only the login entries non-login zsh also has.
+    kept="$(tr : '\n' <<<"$login_path" | grep -Fxf <(tr : '\n' <<<"$zsh_path") | paste -sd : -)"
+    [[ "$kept" == "$zsh_path" ]] ||
+        fail "login zsh reorders PATH: got $kept, want $zsh_path"
 fi
 
 if ((failures)); then

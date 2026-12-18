@@ -20,6 +20,13 @@ SOURCE_ENV='[ -f "$HOME/.config/shell/env.sh" ] && . "$HOME/.config/shell/env.sh
 SOURCE_INTERACTIVE='[ -f "$HOME/.config/shell/interactive.sh" ] && . "$HOME/.config/shell/interactive.sh"'
 SOURCE_PROFILE='[ -f "$HOME/.profile" ] && . "$HOME/.profile"'
 SOURCE_BASHRC='[ -f "$HOME/.bashrc" ] && . "$HOME/.bashrc"'
+# Login zsh runs macOS's path_helper (/etc/zprofile) after ~/.zshenv, which
+# moves the system directories ahead of the Environment. Move them back last.
+ZSH_UNDO_PATH_HELPER='if [ -x /usr/libexec/path_helper ]; then
+    _sys=(${(f)"$(cat /etc/paths /etc/paths.d/*(N) 2>/dev/null)"})
+    path=(${path:|_sys} ${path:*_sys})
+    unset _sys
+fi'
 
 # write_managed_block FILE BODY
 # Puts BODY between the markers at the top of FILE, replacing any existing
@@ -38,8 +45,14 @@ write_managed_block() {
       skipping    { next }
       drop_blank && $0 == "" { drop_blank = 0; next }
       { drop_blank = 0; print }
+      END { if (skipping) exit 1 }
     ' "$file"
-    } >"$tmp"
+    } >"$tmp" || {
+        # A begin marker with no end marker: rewriting would drop every line after it.
+        rm -f "$tmp"
+        printf '%s has "%s" with no "%s" after it. Fix the markers by hand and re-run.\n' "$file" "$BLOCK_BEGIN" "$BLOCK_END" >&2
+        exit 1
+    }
 
     # Write through (not mv) so the file keeps its permissions and inode.
     cat "$tmp" >"$file"
@@ -147,6 +160,7 @@ stow_dotfiles() {
 
 write_managed_blocks() {
     write_managed_block "$HOME/.zshenv" "$SOURCE_ENV"
+    write_managed_block "$HOME/.zprofile" "$ZSH_UNDO_PATH_HELPER"
     write_managed_block "$HOME/.zshrc" "$SOURCE_INTERACTIVE"
     write_managed_block "$HOME/.bashrc" "$SOURCE_ENV
 $SOURCE_INTERACTIVE"

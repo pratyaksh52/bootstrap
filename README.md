@@ -55,7 +55,7 @@ chsh -s "$(command -v fish)"
 - `dotfiles/.config/shell/aliases.sh`: the Shared aliases, loaded by interactive fish, zsh and bash
 - `dotfiles/.local/bin/`: the Helpers (`copy`, `inv`, `eza-ls`, `update-brew`), scripts on PATH for every shell and tool
 
-The repo does not own `~/.zshrc`, `~/.zshenv`, `~/.bashrc`, `~/.bash_profile` or `~/.profile`, because installers keep appending to them. Instead, `dotfiles/install-dotfiles.sh` writes a managed block between `# >>> bootstrap >>>` and `# <<< bootstrap <<<` at the top of each one. That block loads the files above, and everything outside it is left alone. See [ADR-0001](docs/adr/0001-posix-startup-files-use-managed-blocks.md).
+The repo does not own `~/.zshrc`, `~/.zshenv`, `~/.zprofile`, `~/.bashrc`, `~/.bash_profile` or `~/.profile`, because installers keep appending to them. Instead, `dotfiles/install-dotfiles.sh` writes a managed block between `# >>> bootstrap >>>` and `# <<< bootstrap <<<` at the top of each one. That block loads the files above (in `~/.zprofile` it instead undoes macOS path_helper moving the system directories ahead of them), and everything outside it is left alone. If a begin marker has no end marker, the install stops rather than drop the lines after it. See [ADR-0001](docs/adr/0001-posix-startup-files-use-managed-blocks.md).
 
 ## Adding a command or alias
 

@@ -2,12 +2,14 @@
 eza
 fish
 git
+git-delta
+git-lfs
+neovim
 gh
 stow
 starship
 fzf
 ripgrep
-eza
 zoxide
 bat
 wl-clipboard

@@ -7,6 +7,7 @@
 #   - every Shared alias exists in interactive bash, zsh and fish;
 #   - a broken link into the repo, left by an earlier install, is removed,
 #     and a broken link that isn't the repo's is left alone;
+#   - an unclosed managed block stops the install and leaves the file as is;
 #   - copy, inv and eza-ls behave correctly against fake pbcopy, fzf and eza.
 # Shells that aren't installed are skipped.
 # See docs/adr/0004-helpers-are-scripts-aliases-are-shared.md.
@@ -60,6 +61,17 @@ HOME="$HOME_DIR" "$DOTFILES/install-dotfiles.sh" >"$TMP/install.log" 2>&1 ||
     fail "stale link into the repo was not removed: ~/.config/fish/functions/copy.fish"
 [[ -L "$HOME_DIR/.config/not-ours" ]] ||
     fail "a broken link that isn't the repo's was removed: ~/.config/not-ours"
+
+# A begin marker with no end marker makes the install stop, not drop the
+# user's lines after it.
+BAD_HOME="$TMP/bad-home"
+mkdir -p "$BAD_HOME"
+printf 'export A=1\n# >>> bootstrap >>>\nexport KEEP_ME=1\n' >"$BAD_HOME/.zshrc"
+cp "$BAD_HOME/.zshrc" "$TMP/zshrc.before"
+HOME="$BAD_HOME" "$DOTFILES/install-dotfiles.sh" >/dev/null 2>&1 &&
+    fail "install succeeded over a .zshrc with an unclosed managed block"
+cmp -s "$BAD_HOME/.zshrc" "$TMP/zshrc.before" ||
+    fail "install changed a .zshrc with an unclosed managed block"
 
 for name in "${helpers[@]}"; do
     [[ -x "$BIN/$name" ]] || fail "Helper not installed as an executable: ~/.local/bin/$name"
